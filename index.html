@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard de Operações - Consolida</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.9.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.9.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.9.0/firebase-database-compat.js"></script>
+    <script src="script.js" defer></script>
+</head>
+<body>
+
+    <!-- MURALHA DE LOGIN -->
+    <div id="loginWall" class="login-wall">
+        <div class="login-wrapper">
+            <div class="login-brand">
+                <div class="logos-wrapper">
+                    <img src="img/Consolida.png" alt="Consolida" class="logo-img" style="height: 70px;">
+                    <span class="logo-separator">|</span>
+                    <img src="img/Anjo.jpg" alt="Anjo" class="logo-img" style="height: 110px;">
+                </div>
+                <span>Logística Integrada</span>
+            </div>
+            <div class="login-card glass">
+                <h2>Acesso ao Painel</h2>
+                <div class="login-form">
+                    <div class="input-group">
+                        <label>E-mail Corporativo</label>
+                        <input type="email" id="loginEmail" placeholder="nome@consolida.com">
+                    </div>
+                    <div class="input-group">
+                        <label>Senha</label>
+                        <input type="password" id="loginPassword" placeholder="••••••••">
+                    </div>
+                    <button id="doLoginBtn" class="login-btn">Entrar</button>
+                    <div id="loginError" class="error-msg"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- APLICAÇÃO (INICIA ESCONDIDA) -->
+    <div id="appContainer" class="hidden">
+        <header class="header glass">
+            <div class="logo-container">
+                <div class="logos-wrapper" style="justify-content: flex-start; margin-bottom: 5px;">
+                    <img src="img/Consolida.png" alt="Consolida" class="logo-img-small" style="height: 40px;">
+                    <span class="logo-separator">|</span>
+                    <img src="img/Anjo.jpg" alt="Anjo" class="logo-img-small" style="height: 70px;">
+                </div>
+                <span class="subtitle">BPO Logístico</span>
+            </div>
+            
+            <div class="header-actions">
+                <!-- Painel do Usuário -->
+                <div class="user-panel">
+                    <span id="userEmail" class="user-email">carregando...</span>
+                    
+                    <!-- Botão de Upload exclusivo do Admin -->
+                    <span id="uploadContainer" class="hidden">
+                        <label for="excelUpload" class="btn btn-secondary">Upload Excel</label>
+                        <input type="file" id="excelUpload" accept=".xlsx, .xls" class="hidden-input">
+                    </span>
+                    
+                    <button id="logoutBtn" class="btn btn-icon" title="Sair">🚪 Sair</button>
+                </div>
+                
+                <label class="theme-switch" title="Alternar Tema" style="margin-left: 15px; margin-right: 0;">
+                    <input type="checkbox" id="themeToggleCheckbox">
+                    <div class="slider"></div>
+                </label>
+            </div>
+        </header>
+
+        <div id="mainTabsContainer" class="tabs-container hidden" style="max-width: 1400px; margin: 20px auto 0 auto; display: flex; gap: 10px; padding: 0 20px;">
+            <button class="btn btn-primary" id="tabBtnDashboard">Painel Principal</button>
+            <button class="btn btn-secondary" id="tabBtnEmailCenter"><i class="fas fa-envelope"></i> Central de Cobrança</button>
+        </div>
+
+        <main class="dashboard-container" id="dashboardSection">
+            <!-- Global Filters -->
+            <section class="filters-section glass">
+                <div class="filters-grid">
+                    <div class="filter-group">
+                        <label>Transportadora</label>
+                        <select id="filterTransportadora">
+                            <option value="">Todas</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label>Situação da Entrega</label>
+                        <select id="filterSituacao" class="form-control">
+                            <option value="">Todas as Situações</option>
+                            <option value="No prazo">No Prazo / Aguardando</option>
+                            <option value="Atrasado">Atrasado</option>
+                            <option value="Sem prazo">Sem Prazo</option>
+                            <option value="Entregue sem prazo">Entregue Sem Prazo</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label>NF-e sem CT-e?</label>
+                        <select id="filterSemCte">
+                            <option value="">Todos</option>
+                            <option value="sim">Sim (Apenas sem CT-e)</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label>Buscar NF-e</label>
+                        <input type="text" id="filterNfe" placeholder="Ex: 238895">
+                    </div>
+                    <div class="filter-group">
+                        <label>Mês de Emissão</label>
+                        <select id="filterMes">
+                            <option value="">Todos os Meses</option>
+                        </select>
+                    </div>
+                        <div class="filter-group filters-actions" style="display: flex; flex-direction: column; gap: 10px; justify-content: flex-end;">
+                        <div style="display: flex; gap: 10px;">
+                            <button class="btn btn-primary" id="applyFiltersBtn"><i class="fas fa-filter"></i> Filtrar</button>
+                            <button class="btn btn-secondary" id="clearFiltersBtn">Limpar</button>
+                        </div>
+                        <span id="dateRangeDisplay" style="font-size: 0.85rem; color: var(--text-muted); font-weight: 500; text-align: right;">
+                            <!-- JS fará o preenchimento: 01/05 até 27/05 -->
+                        </span>
+                    </div>
+            </section>
+
+            <!-- KPIs -->
+            <section class="kpi-section">
+                <div class="kpi-card glass">
+                    <h3>Total de NF-es</h3>
+                    <div class="kpi-value" id="kpiTotalNfe">0</div>
+                    <div class="kpi-evolution" id="kpiEvoNfe">-</div>
+                </div>
+                <div class="kpi-card glass">
+                    <h3>Total de CT-es</h3>
+                    <div class="kpi-value" id="kpiTotalCte">0</div>
+                    <div class="kpi-evolution" id="kpiEvoCte">-</div>
+                </div>
+                <div class="kpi-card glass">
+                    <h3>SLA de Entrega (%)</h3>
+                    <div class="kpi-value highlight" id="kpiSla">0%</div>
+                    <div class="kpi-evolution" id="kpiEvoSla">-</div>
+                </div>
+                <div class="kpi-card glass">
+                    <h3>NF-e sem CT-e (Atenção)</h3>
+                    <div class="kpi-value danger" id="kpiSemCte">0</div>
+                    <div class="kpi-evolution" id="kpiEvoSemCte">-</div>
+                </div>
+            </section>
+
+            <!-- Charts Row 1 -->
+            <section class="charts-section">
+                <div class="chart-container glass">
+                    <h2>Desempenho Global (SLA)</h2>
+                    <div class="canvas-wrapper">
+                        <canvas id="slaChart"></canvas>
+                    </div>
+                </div>
+                <div class="chart-container glass">
+                    <h2>Ranking de gargalos por cidade</h2>
+                    <div class="canvas-wrapper">
+                        <canvas id="regionsChart"></canvas>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Charts Row 2 -->
+            <div class="chart-container glass" style="margin-bottom: 2rem; height: 600px;">
+                <h2>Visão de Performance por Transportadora</h2>
+                <div class="canvas-wrapper">
+                    <canvas id="bottlenecksChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Ranking Table -->
+            <section class="ranking-section glass">
+                <div class="ranking-header">
+                    <h2>Ranking de Transportadoras (Do Pior para o Melhor)</h2>
+                    <button id="exportBtn" class="btn btn-secondary">📥 Exportar Visão</button>
+                </div>
+                <div class="table-responsive">
+                    <table id="rankingTable">
+                        <thead>
+                            <tr>
+                                <th>Transportadora</th>
+                                <th>Total Notas</th>
+                                <th>No Prazo</th>
+                                <th>Em Atraso</th>
+                                <th>Entregue em Atraso</th>
+                                <th>Sem Prazo</th>
+                                <th>Entregue s/ Prazo</th>
+                                <th>% Atraso</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="rankingBody">
+                            <!-- Populated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Admin Exclusive Reports -->
+            <section id="adminReportsSection" class="ranking-section glass hidden" style="margin-top: 2rem;">
+                <div class="ranking-header">
+                    <h2><i class="fas fa-lock" style="color: var(--warning); margin-right: 8px;"></i> Painel Exclusivo (Admin) - Gargalos Sem Prazo</h2>
+                    <button class="btn btn-primary" id="adminExportBtn"><i class="fas fa-file-excel"></i> Exportar Base Sem Prazo</button>
+                </div>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Transportadora</th>
+                                <th>Cidade de Destino</th>
+                                <th>Qtd Notas (Sem Prazo)</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="adminRankingBody">
+                            <!-- Populated via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+
+        <!-- ABA CENTRAL DE COBRANÇA -->
+        <main class="dashboard-container hidden" id="emailCenterSection">
+            <section class="glass" style="padding: 2rem;">
+                <h2 style="margin-bottom: 1.5rem; color: var(--primary);"><i class="fas fa-paper-plane"></i> Gerador Automático de E-mails</h2>
+                
+                <div style="display: grid; grid-template-columns: 1fr 2fr; gap: 2rem;">
+                    <!-- Coluna de Controles -->
+                    <div class="email-controls">
+                        <div class="filter-group" style="margin-bottom: 1.5rem;">
+                            <label>Selecione a Transportadora</label>
+                            <select id="emailSelectTransp" class="form-control" style="width: 100%;">
+                                <option value="">Escolha...</option>
+                            </select>
+                        </div>
+
+                        <div class="filter-group" style="margin-bottom: 1.5rem;">
+                            <label>E-mails de Destino (separados por ponto e vírgula)</label>
+                            <input type="text" id="emailDestinos" class="form-control" placeholder="ex: contato@transp.com; gerente@transp.com" style="width: 100%;">
+                        </div>
+
+                        <div class="filter-group" style="margin-bottom: 1.5rem;">
+                            <label>O que você deseja cobrar?</label>
+                            <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 10px;">
+                                <label style="display: flex; align-items: center; gap: 8px;">
+                                    <input type="checkbox" id="chkEmAtraso" checked> Notas em Atraso
+                                </label>
+                                <label style="display: flex; align-items: center; gap: 8px;">
+                                    <input type="checkbox" id="chkSemPrazo" checked> Notas Sem Prazo
+                                </label>
+                                <label style="display: flex; align-items: center; gap: 8px;">
+                                    <input type="checkbox" id="chkEntregueEmAtraso"> Entregues em Atraso
+                                </label>
+                                <label style="display: flex; align-items: center; gap: 8px;">
+                                    <input type="checkbox" id="chkEntregueSemPrazo"> Entregues Sem Prazo
+                                </label>
+                            </div>
+                        </div>
+
+                        <button id="btnGenerateEmail" class="btn btn-primary" style="width: 100%; margin-bottom: 1rem;">1. Gerar Prévia</button>
+                        <button id="btnCopyAndOpen" class="btn btn-secondary" style="width: 100%; background: #10b981; color: white; border: none; display: none;">2. Copiar HTML e Abrir Outlook</button>
+                        <p id="emailHelpText" style="font-size: 0.85rem; color: var(--text-muted); display: none; margin-top: 0.5rem; line-height: 1.4;">
+                            Após clicar no botão verde, seu Outlook será aberto. <strong>Basta clicar no corpo do e-mail em branco e dar um Ctrl+V (Colar)</strong> para inserir a tabela formatada.
+                        </p>
+                    </div>
+
+                    <!-- Coluna de Preview -->
+                    <div class="email-preview">
+                        <h3 style="font-size: 1rem; color: var(--text-muted); margin-bottom: 10px;">Prévia do E-mail HTML:</h3>
+                        <div id="emailHtmlContainer" style="background: white; padding: 20px; border: 1px solid #ccc; border-radius: 8px; min-height: 400px; color: #333; font-family: Arial, sans-serif; overflow-y: auto;">
+                            <p style="color: #999; text-align: center; margin-top: 50px;">Selecione uma transportadora e clique em "Gerar Prévia".</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+</body>
+</html>
