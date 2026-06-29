@@ -1,12 +1,13 @@
 // Firebase Configuration
 const firebaseConfig = {
-  apiKey: "AIzaSyBeWhxIYWeAliOgRLFd4YdPLFZYrszku2A",
-  authDomain: "dashboard-eo.firebaseapp.com",
-  projectId: "dashboard-eo",
-  storageBucket: "dashboard-eo.firebasestorage.app",
-  messagingSenderId: "572483276607",
-  appId: "1:572483276607:web:75375e0b3a8992911b8d8a",
-  databaseURL: "https://dashboard-eo-default-rtdb.firebaseio.com/" 
+  apiKey: "AIzaSyCAN-ZDlxnHdTEgttev7ENNiEz8gDu9UV0",
+  authDomain: "dashboard-eo-anjo.firebaseapp.com",
+  projectId: "dashboard-eo-anjo",
+  storageBucket: "dashboard-eo-anjo.firebasestorage.app",
+  messagingSenderId: "511347008182",
+  appId: "1:511347008182:web:dedd8c814f906f20ebbc17",
+  measurementId: "G-48M5LHXPKJ",
+  databaseURL: "https://dashboard-eo-anjo-default-rtdb.firebaseio.com/"
 };
 
 // Initialize Firebase
